@@ -1,3 +1,15 @@
 spring:
   application:
     name: Urfu-schedule-bot
+  main:
+    web-application-type: none
+
+telegram:
+  bot-name: urfu_schedule_test_bot
+  token: ${TELEGRAM_BOT_TOKEN:}
+
+urfu:
+  api-url: https://urfu.ru/api/v2/schedule
+  timeout-seconds: 10
+  time-zone: Asia/Yekaterinburg
+  max-groups: 15
