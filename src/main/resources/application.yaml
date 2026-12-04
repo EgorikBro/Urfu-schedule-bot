@@ -10,6 +10,7 @@ telegram:
 
 urfu:
   api-url: https://urfu.ru/api/v2/schedule
+  user-agent: Urfu-schedule-bot/1.0 (+https://github.com/EgorikBro/Urfu-schedule-bot)
   timeout-seconds: 10
   time-zone: Asia/Yekaterinburg
   max-groups: 15
