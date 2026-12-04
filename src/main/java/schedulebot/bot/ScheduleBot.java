@@ -11,7 +11,9 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.message.Message;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
+import schedulebot.command.CommandDispatcher;
 import schedulebot.config.TelegramProperties;
+import schedulebot.exception.ScheduleApiException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,11 +26,14 @@ public class ScheduleBot implements SpringLongPollingBot, LongPollingSingleThrea
 
     private final TelegramProperties properties;
     private final TelegramClient telegramClient;
+    private final CommandDispatcher dispatcher;
     private final BotKeyboard keyboard;
 
-    public ScheduleBot(TelegramProperties properties, TelegramClient telegramClient, BotKeyboard keyboard) {
+    public ScheduleBot(TelegramProperties properties, TelegramClient telegramClient,
+                       CommandDispatcher dispatcher, BotKeyboard keyboard) {
         this.properties = properties;
         this.telegramClient = telegramClient;
+        this.dispatcher = dispatcher;
         this.keyboard = keyboard;
         log.info("Бот @{} запускается", properties.botName());
     }
@@ -52,7 +57,7 @@ public class ScheduleBot implements SpringLongPollingBot, LongPollingSingleThrea
         long chatId = message.getChatId();
         String reply;
         if (message.hasText()) {
-            reply = createReply(message.getText());
+            reply = createReply(chatId, message.getText());
         } else {
             reply = "Я понимаю только текстовые команды. Список команд: /help";
         }
@@ -60,16 +65,12 @@ public class ScheduleBot implements SpringLongPollingBot, LongPollingSingleThrea
     }
 
     // Любая ошибка превращается в сообщение пользователю, чтобы бот продолжал работать
-    private String createReply(String text) {
+    private String createReply(long chatId, String text) {
         try {
-            String trimmed = text.trim();
-            if (trimmed.equals("/start")) {
-                return "Привет! Я бот с расписанием УрФУ. Команды для поиска групп и расписания скоро появятся";
-            }
-            if (keyboard.findCommand(trimmed).isPresent()) {
-                return "Вы нажали кнопку «" + trimmed + "»";
-            }
-            return "Вы написали: " + trimmed;
+            return dispatcher.handle(chatId, text);
+        } catch (ScheduleApiException e) {
+            log.warn("Ошибка API расписания: {}", e.getMessage(), e);
+            return e.getMessage();
         } catch (RuntimeException e) {
             log.error("Ошибка при обработке сообщения «{}»", text, e);
             return "Произошла внутренняя ошибка. Попробуйте ещё раз позже";
@@ -91,7 +92,6 @@ public class ScheduleBot implements SpringLongPollingBot, LongPollingSingleThrea
             }
         }
     }
-
 
     // Telegram не принимает сообщения длиннее 4096 символов, поэтому длинный ответ делится по строкам
     private List<String> splitMessage(String text) {
