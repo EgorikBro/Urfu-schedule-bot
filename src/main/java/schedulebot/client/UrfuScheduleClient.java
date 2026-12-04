@@ -20,12 +20,12 @@ public class UrfuScheduleClient {
 
     private final RestClient restClient;
 
-    public UrfuScheduleClient(UrfuProperties properties, RestClient.Builder builder) {
+    public UrfuScheduleClient(UrfuProperties properties) {
         // Без таймаутов бот может бесконечно ждать ответа, если сайт УрФУ завис
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(properties.timeoutSeconds()));
         requestFactory.setReadTimeout(Duration.ofSeconds(properties.timeoutSeconds()));
-        this.restClient = builder
+        this.restClient = RestClient.builder()
                 .baseUrl(properties.apiUrl())
                 // Сайт УрФУ блокирует запросы со стандартным заголовком Java, поэтому бот представляется своим именем
                 .defaultHeader("User-Agent", properties.userAgent())
