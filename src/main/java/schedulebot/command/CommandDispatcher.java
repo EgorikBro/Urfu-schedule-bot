@@ -4,20 +4,23 @@ import org.springframework.stereotype.Component;
 import schedulebot.bot.BotKeyboard;
 import schedulebot.exception.CommandException;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 
 @Component
 public class CommandDispatcher {
 
-    private final Map<String, BotCommand> commands = new LinkedHashMap<>();
+    // TreeMap хранит команды отсортированными по имени, поэтому справка всегда выводится в одном порядке
+    private final Map<String, BotCommand> commands = new TreeMap<>();
     private final BotKeyboard keyboard;
 
     public CommandDispatcher(List<BotCommand> commandList, BotKeyboard keyboard) {
         for (BotCommand command : commandList) {
-            commands.put(command.getName(), command);
+            if (commands.putIfAbsent(command.getName(), command) != null) {
+                throw new IllegalStateException("Команда /" + command.getName() + " объявлена дважды");
+            }
         }
         this.keyboard = keyboard;
     }
